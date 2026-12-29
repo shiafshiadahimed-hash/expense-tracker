@@ -1,14 +1,14 @@
 /* Layout — fully responsive, header one row */
 .wrap{max-width:1240px;margin:0 auto;padding:18px clamp(12px,3vw,28px) 110px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;padding:12px 18px;margin-bottom:16px}
-.topbar-title{font-size:clamp(1.15rem,3.4vw,1.6rem);font-weight:700;line-height:1.15;white-space:nowrap}
+.topbar-title{font-size:clamp(1.15rem,3.4vw,1.6rem);font-weight:400;line-height:1.15;white-space:nowrap}
 .topbar-title span{display:block}
 .topbar-actions{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
 .layout{display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:start}
 .sidebar{padding:20px 16px;display:flex;flex-direction:column;gap:8px;position:sticky;top:16px}
-.logo{font-size:1.5rem;font-weight:700;line-height:1.25;margin-bottom:10px}
-.logo small{display:block;font-size:.8rem;color:var(--muted);font-weight:600}
-.navlink{padding:10px 14px;border-radius:14px;color:var(--ink);font-weight:600;cursor:pointer;border:1px solid transparent;background:none;text-align:left;font:inherit;width:100%}
+.logo{font-size:1.5rem;font-weight:400;line-height:1.25;margin-bottom:10px}
+.logo small{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+.navlink{padding:10px 14px;border-radius:14px;color:var(--ink);font-weight:400;cursor:pointer;border:1px solid transparent;background:none;text-align:left;font:inherit;width:100%}
 .navlink:hover,.navlink.active{background:rgba(255,255,255,.09);border-color:var(--edge-soft)}
 .grid{display:grid;gap:16px}
 .grid-3{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
