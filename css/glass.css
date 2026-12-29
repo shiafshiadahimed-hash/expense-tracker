@@ -1,0 +1,128 @@
+/* Lipi Mollika — user-supplied Bengali font (Regular only; Okkhor52 license,
+   see css/fonts/LICENSE-LipiMollika.txt). Bold is clean synthetic weight only. */
+@font-face{font-family:"Lipi Mollika";src:url("../fonts/lipi-mollika.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap}
+/* Design language taken EXACTLY from user's reference site https://taka-trac.netlify.app/
+   (.bg-ribbed background, .glass-panel / .glass-panel-elevated, .glass-input, cyan/emerald/rose/amber accents,
+   Lipi Mollika (user-supplied Bengali font) + Plus Jakarta Sans + JetBrains Mono). */
+:root{
+  --bg:#050814; --ink:#f8fafc; --muted:#94a3b8; --faint:#64748b;
+  --glass:rgba(255,255,255,.05); --glass-strong:rgba(255,255,255,.08);
+  --edge:rgba(255,255,255,.18); --edge-soft:rgba(255,255,255,.12);
+  --blue:#3b82f6; --cyan:#06b6d4; --magenta:#e11d48; --red:#f43f5e;
+  --green:#10b981; --amber:#f59e0b; --radius:32px;
+  /* Bengali: Lipi Mollika first (self-hosted); Anek Bangla/Noto only for missing glyphs. */
+  --font:"Lipi Mollika","Anek Bangla","Noto Sans Bengali","Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-display:"Lipi Mollika","Anek Bangla","Noto Sans Bengali","Plus Jakarta Sans",system-ui,sans-serif;
+  --font-num:"JetBrains Mono","Lipi Mollika","Anek Bangla","Noto Sans Bengali",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);font-weight:400;font-synthesis-weight:auto;line-height:1.65;word-spacing:0.06em;letter-spacing:normal;color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:hidden}
+body::before{ /* exact .bg-ribbed from taka-trac.netlify.app */
+  content:"";position:fixed;inset:0;z-index:-2;background-color:#050814;
+  background-image:
+    linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px),
+    radial-gradient(60% 50% at 20% 40%, rgba(29,78,216,.25), transparent 70%),
+    radial-gradient(50% 60% at 80% 60%, rgba(225,29,72,.18), transparent 70%),
+    radial-gradient(40% 40% at 50% 10%, rgba(14,165,233,.20), transparent 70%);
+  background-size:24px 100%,100% 100%,100% 100%,100% 100%;
+}
+body.theme-light{--bg:#dbe7f5;--ink:#0b1530;--muted:rgba(11,21,48,.72);--faint:rgba(11,21,48,.5);
+  --glass:rgba(255,255,255,.45);--glass-strong:rgba(255,255,255,.6);--edge:rgba(255,255,255,.8);--edge-soft:rgba(11,21,48,.14)}
+body.theme-light::before{background:
+  radial-gradient(900px 620px at 12% 8%, rgba(46,107,122,.32), transparent 62%),
+  radial-gradient(820px 640px at 88% 92%, rgba(111,22,70,.28), transparent 62%),
+  linear-gradient(160deg,#cfe2fb,#eef4fd 50%,#fbe3ef)}
+a{color:var(--cyan);text-decoration:none}
+h1,h2,h3{margin:0;line-height:1.4}
+.glass{ /* exact .glass-panel from taka-trac.netlify.app */
+  position:relative;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 20px 40px -15px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.15);
+}
+.glass-elevated,.auth-card,.modal{ /* .glass-panel-elevated */
+  background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  box-shadow:0 25px 50px -12px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.25);
+}
+.btn-pill{
+  display:inline-flex;align-items:center;gap:.5rem;cursor:pointer;
+  padding:.72rem 1.6rem;border-radius:999px;border:1px solid var(--edge-soft);
+  background:rgba(255,255,255,.05);color:var(--ink);font:inherit;font-weight:600;font-size:1rem;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px rgba(255,255,255,.15);transition:transform .18s,background .18s,box-shadow .18s;
+}
+.btn-pill:hover{background:rgba(255,255,255,.10);transform:translateY(-1px)}
+.btn-primary{background:rgba(6,182,212,.20);border-color:rgba(6,182,212,.30);color:#67e8f9}
+.btn-primary:hover{background:rgba(6,182,212,.30)}
+.btn-danger{background:rgba(244,63,94,.20);border-color:rgba(244,63,94,.30);color:#fda4af}
+.btn-sm{padding:.4rem 1rem;font-size:.9rem}
+.input,select.input,textarea.input{
+  width:100%;padding:.78rem 1.05rem;border-radius:16px;border:1px solid var(--edge-soft);
+  background:rgba(15,23,42,.6);color:#f8fafc;font:inherit;outline:none;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:all .2s cubic-bezier(.16,1,.3,1);
+}
+.input:focus{border-color:rgba(6,182,212,.6);background:rgba(15,23,42,.85);box-shadow:0 0 0 3px rgba(6,182,212,.2)}
+.input::placeholder{color:var(--faint)}
+select.input option{color:#0b1530}
+label.lbl{display:block;font-weight:600;margin:.9rem 0 .35rem;color:var(--muted);font-size:.95rem}
+.chip{display:inline-block;padding:.18rem .75rem;border-radius:999px;border:1px solid var(--edge-soft);
+  background:rgba(255,255,255,.08);font-size:.85rem;font-weight:600}
+.alert{padding:1rem 1.25rem;border-radius:18px;margin:0 0 1rem;border:1px solid var(--edge-soft);
+  background:rgba(255,255,255,.09);backdrop-filter:blur(16px);font-weight:600}
+.alert-success{border-color:rgba(52,211,153,.55)} .alert-danger{border-color:rgba(170,49,66,.7)}
+.alert-warning{border-color:rgba(251,191,36,.65);animation:pulseWarn 1.6s ease-in-out infinite}
+@keyframes pulseWarn{0%,100%{box-shadow:0 0 0 rgba(251,191,36,0)}50%{box-shadow:0 0 34px rgba(251,191,36,.45)}}
+.progress{height:14px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;border:1px solid var(--edge-soft)}
+.progress>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#06b6d4,#3b82f6);transition:width .6s}
+.progress.over>i{background:linear-gradient(90deg,var(--amber),var(--red))}
+table.tbl{width:100%;border-collapse:collapse}
+table.tbl th,table.tbl td{padding:.7rem .8rem;text-align:left;border-bottom:1px solid var(--edge-soft);vertical-align:middle}
+table.tbl th{color:var(--muted);font-size:.88rem;letter-spacing:normal;}
+.num{font-family:var(--font-num);font-weight:700}
+.income{color:var(--green)} .expense{color:#fb7185}
+@media print{body::before,.no-print{display:none!important}body{background:#fff;color:#000}.glass{box-shadow:none;border:1px solid #ccc;background:#fff;color:#000}}
+
+/* ===== Lipi Mollika typography: clean synthetic bold, no stroke thickening =====
+   Only Regular exists, so bold = synthetic weight alone. Text-stroke was removed
+   (user feedback: letters stuck together / unclear). A LITTLE extra air between
+   WORDS only (word-spacing 0.04-0.06em, per user request "আরেকটু ফাঁকা");
+   letter-spacing stays normal everywhere, because letter-spacing can break
+   Bengali glyph shaping / conjuncts (যুক্তাক্ষর). Word-spacing cannot. */
+h1,h2,h3,.hero-title,.auth-form h2,.logo,.topbar-title{font-family:var(--font-display);font-weight:700;letter-spacing:normal;word-spacing:0.05em;line-height:1.4}
+.card h3{font-weight:700;letter-spacing:normal;word-spacing:0.05em;line-height:1.45}
+label.lbl,.legend,table.tbl th{font-weight:600;letter-spacing:normal;word-spacing:0.05em;line-height:1.55}
+.btn-pill,.navlink,.chip,.alert,.seg button{font-family:var(--font-display);font-weight:600;letter-spacing:normal;word-spacing:0.04em;line-height:1.5}
+.btn-pill{letter-spacing:normal;}
+.big-num{font-family:var(--font-display);font-weight:700;line-height:1.35}
+.num{font-weight:700}
+strong,b{font-weight:700}
+p,li,td,.robot-bubble{line-height:1.65;letter-spacing:normal;word-spacing:0.06em;}
+input,select,textarea{font-family:var(--font);font-weight:500;line-height:1.55;letter-spacing:normal;word-spacing:0.04em}
+/* Emo-style robot assistant (kept from original project, glass restyle) */
+.robot-wrap{position:fixed;right:22px;bottom:22px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.robot-bubble{max-width:270px;padding:14px 16px;border-radius:20px 20px 6px 20px;font-weight:600;display:none}
+.robot-bubble.show{display:block}
+.robot{width:84px;height:84px;border-radius:28px;cursor:pointer;position:relative;
+  background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.06));
+  border:1px solid var(--edge);backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 var(--edge),0 18px 44px rgba(0,0,0,.5),0 0 34px rgba(6,182,212,.25);
+  animation:floaty 3.2s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.robot .screen{position:absolute;inset:14px;border-radius:20px;background:radial-gradient(circle,#081122 0%,#030712 100%);display:grid;place-items:center;
+  font-family:var(--font-num);font-size:1.5rem;font-weight:700;color:#06b6d4;text-shadow:0 0 14px rgba(6,182,212,.9)}
+.robot.happy .screen{color:#10b981}.robot.warning .screen{color:#f59e0b}.robot.danger .screen{color:#f43f5e;animation:blink .5s steps(2) infinite}
+.robot.sleeping .screen{color:#94a3b8}
+@keyframes blink{50%{opacity:.35}}
+.robot .antenna{position:absolute;left:50%;top:-14px;width:4px;height:16px;background:var(--edge);transform:translateX(-50%);border-radius:4px}
+.robot .antenna::after{content:"";position:absolute;left:50%;top:-9px;width:11px;height:11px;border-radius:50%;transform:translateX(-50%);
+  background:#06b6d4;box-shadow:0 0 16px #06b6d4}
+@media(max-width:700px){.robot{width:66px;height:66px}}
+
+/* Responsive robot placement (robot itself unchanged) */
+.robot-bubble{max-width:min(270px,calc(100vw - 110px))}
+@media(max-width:560px){.robot-wrap{right:12px;bottom:12px}.robot{width:60px;height:60px;border-radius:22px}.robot .screen{inset:10px;font-size:1.15rem;border-radius:15px}}
+@media(max-width:360px){.robot{width:54px;height:54px}}
