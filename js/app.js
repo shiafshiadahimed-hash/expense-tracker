@@ -1,16 +1,21 @@
 'use strict';
-/* Expense Tracker — static (Vercel/GitHub) version. Data in browser localStorage.
-   Main semester deliverable remains the PHP/MySQL version. */
+/* Expense Tracker — Vercel version with central online database (Neon Postgres
+   via /api serverless functions). All users' data is central; admin sees everyone.
+   Only theme/language prefs stay in localStorage. */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('et:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
-const DB_KEY='expenseTrackerDB', SES_KEY='expenseTrackerSession';
+
 const CATS=[[1,'বাজার ও নিত্যপণ্য','Groceries & Market','expense','#10b981'],[2,'বাসা ভাড়া','House Rent','expense','#3b82f6'],[3,'বিদ্যুৎ, গ্যাস ও ওয়াইফাই','Utility Bills','expense','#f59e0b'],[4,'যাতায়াত ও রিকশা/বাস','Transport & Commute','expense','#06b6d4'],[5,'চিকিৎসা ও ওষুধ','Healthcare & Medicine','expense','#ef4444'],[6,'শিক্ষা ও টিউশন ফি','Education & Tuition','expense','#8b5cf6'],[7,'খাবার ও রেস্তোরাঁ','Dining & Snacks','expense','#f97316'],[8,'মোবাইল রিচার্জ ও ডেটা','Mobile Recharge','expense','#14b8a6'],[9,'কেনাকাটা ও পোশাক','Shopping & Clothing','expense','#ec4899'],[10,'পরিবার সাহায্য ও দান-খয়রাত','Family Support & Charity','expense','#a855f7'],[11,'ঋণ বা কিস্তি পরিশোধ','Loan & EMI Payment','expense','#64748b'],[12,'বিনোদন ও ঘোরাঘুরি','Entertainment & Trips','expense','#d946ef'],[13,'অন্যান্য জরুরি খরচ','Miscellaneous Expenses','expense','#6b7280'],[14,'মাসিক বেতন','Monthly Salary','income','#10b981'],[15,'ফ্রিল্যান্সিং ও রিমোট কাজ','Freelance & Remote','income','#38bdf8'],[16,'ব্যবসা ও বিক্রয় মুনাফা','Business & Trading','income','#a855f7'],[17,'টিউশনি সম্মানী','Private Tuition','income','#f59e0b'],[18,'সঞ্চয়পত্র ও বিনিয়োগ লভ্যাংশ','Investment & Sanchayapatra','income','#06b6d4'],[19,'বোনাস ও উৎসব উপহার','Bonus & Gifts','income','#ec4899'],[20,'অন্যান্য আয়','Other Income','income','#84cc16']]
  .map(([id,bn,en,type,color])=>({id,bn,en,type,color}));
 const PAY=[['bkash','বিকাশ','bKash'],['nagad','নগদ','Nagad'],['rocket','রকেট','Rocket'],['bank','ব্যাংক','Bank'],['cash','ক্যাশ','Cash'],['card','কার্ড','Card'],['upay','উপায়','Upay'],['other','অন্যান্য','Other']];
-let db=JSON.parse(localStorage.getItem(DB_KEY)||'null')||{users:[],txs:[],budgets:{},cats:CATS,nextId:1};
-if(!db.cats||!db.cats.length)db.cats=CATS;
-const save=()=>localStorage.setItem(DB_KEY,JSON.stringify(db));
+let db={txs:[],budgets:{},cats:CATS};
+let currentUser=null, adminData=null;
+async function api(path,opts){const r=await fetch(path,{headers:{'Content-Type':'application/json'},credentials:'same-origin',...opts});
+ const j=await r.json().catch(()=>({})); if(!r.ok)throw Object.assign(new Error(j.error||'error'),{status:r.status,data:j}); return j;}
+const apiPost=(path,data)=>api(path,{method:'POST',body:JSON.stringify(data)});
+async function loadData(){const d=await api('/api/data');currentUser=d.user;db={txs:d.txs,cats:d.cats.length?d.cats:CATS,budgets:d.budgets};
+ if(isAdmin())adminData=await api('/api/admin');}
+async function refresh(){await loadData();render();}
 let lang=localStorage.getItem('etLang')||'bn', theme=localStorage.getItem('etTheme')||'dark';
 let page='dashboard', authMode='login', flash='';
 const t=(bn,en)=>lang==='en'?en:bn;
@@ -18,13 +23,11 @@ const cat=id=>db.cats.find(c=>c.id==id)||{bn:'—',en:'—',color:'#64748b'};
 const catName=c=>lang==='en'?c.en:c.bn;
 const payName=p=>{const x=PAY.find(a=>a[0]===p);return x?(lang==='en'?x[2]:x[1]):p;};
 const money=n=>'৳'+Number(n||0).toLocaleString(lang==='en'?'en-US':'bn-BD',{maximumFractionDigits:2});
-function session(){try{return JSON.parse(localStorage.getItem(SES_KEY));}catch(e){return null;}}
-function me(){const s=session();return s?db.users.find(u=>u.id===s.id):null;}
+function me(){return currentUser;}
 const isAdmin=()=>{const u=me();return u&&u.role==='admin';};
-async function ensureAdmin(){if(!db.users.some(u=>u.role==='admin')){db.users.push({id:db.nextId++,name:'Admin',email:'admin',pass:await sha('SHIAD0000'),role:'admin'});save();}}
 function applyTheme(){document.body.classList.toggle('theme-light',theme==='light');document.documentElement.lang=lang;}
 function monthKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
-function myTxs(){const u=me();return db.txs.filter(x=>x.userId===u.id).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);}
+function myTxs(){return [...db.txs].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);}
 function monthStats(){const mk=monthKey(),txs=myTxs().filter(x=>x.date.startsWith(mk));
  const inc=txs.filter(x=>x.type==='income').reduce((s,x)=>s+ +x.amount,0);
  const exp=txs.filter(x=>x.type==='expense').reduce((s,x)=>s+ +x.amount,0);
@@ -64,18 +67,20 @@ function authView(){return `<div class="auth-wrap"><div class="auth-card">
  <button class="btn-pill btn-primary" style="width:100%;justify-content:center;margin-top:20px">${authMode==='login'?t('লগইন করুন','Login'):t('অ্যাকাউন্ট তৈরি করুন','Create account')}</button>
  </form></div></div>`;}
 window.doAuth=async e=>{e.preventDefault();flash='';
- const email=$('#aEmail').value.trim().toLowerCase(),pass=await sha($('#aPass').value);
- if(authMode==='register'){if(db.users.some(u=>u.email===email)){flash=t('এই ইমেইলে অ্যাকাউন্ট আছে।','Account already exists.');render();return false;}
-  const u={id:db.nextId++,name:$('#aName').value.trim(),email,pass,role:'user'};db.users.push(u);save();
-  localStorage.setItem(SES_KEY,JSON.stringify({id:u.id}));page='dashboard';
-  setTimeout(()=>robotSay(t('স্বাগতম! প্রথম এন্ট্রি যোগ করুন।','Welcome! Add your first entry.'),'happy'),300);
- }else{const u=db.users.find(u=>u.email===email&&u.pass===pass);
-  if(!u){flash=t('ইমেইল বা পাসওয়ার্ড ভুল।','Wrong email or password.');render();return false;}
-  localStorage.setItem(SES_KEY,JSON.stringify({id:u.id}));page=u.role==='admin'?'admin':'dashboard';
-  setTimeout(()=>{robotSay(t('আবার স্বাগতম, ','Welcome back, ')+u.name+'!','happy');setTimeout(robotBudget,1500);},300);}
+ const email=$('#aEmail').value.trim().toLowerCase(),password=$('#aPass').value;
+ try{
+  if(authMode==='register'){const r=await apiPost('/api/auth',{action:'register',name:$('#aName').value.trim(),email,password});
+   currentUser=r.user;await loadData();page='dashboard';
+   setTimeout(()=>robotSay(t('স্বাগতম! প্রথম এন্ট্রি যোগ করুন।','Welcome! Add your first entry.'),'happy'),300);
+  }else{const r=await apiPost('/api/auth',{action:'login',email,password});
+   currentUser=r.user;await loadData();page=currentUser.role==='admin'?'admin':'dashboard';
+   setTimeout(()=>{robotSay(t('আবার স্বাগতম, ','Welcome back, ')+currentUser.name+'!','happy');setTimeout(robotBudget,1500);},300);}
+ }catch(err){flash=authMode==='register'
+   ?(err.data&&err.data.error==='exists'?t('এই ইমেইলে অ্যাকাউন্ট আছে।','Account already exists.'):t('সঠিক তথ্য দিন (পাসওয়ার্ড কমপক্ষে ৬ অক্ষর)।','Enter valid info (password min 6 chars).'))
+   :t('ইমেইল বা পাসওয়ার্ড ভুল।','Wrong email or password.');}
  render();return false;};
-window.logout=()=>{localStorage.removeItem(SES_KEY);page='dashboard';render();};
-window.go=p=>{page=p;render();};
+window.logout=async()=>{try{await apiPost('/api/auth',{action:'logout'});}catch(e){} currentUser=null;adminData=null;db={txs:[],budgets:{},cats:CATS};page='dashboard';render();};
+window.go=async p=>{page=p;if(p==='admin'&&isAdmin()){try{adminData=await api('/api/admin');}catch(e){}}render();};
 function shell(inner){const u=me();
  const nav=[['dashboard','🏠 '+t('ড্যাশবোর্ড','Dashboard')],['transactions','🧾 '+t('লেনদেন','Transactions')],['reports','📊 '+t('রিপোর্ট','Reports')]];
  if(isAdmin())nav.push(['admin','🛡️ '+t('অ্যাডমিন প্যানেল','Admin Panel')]);
@@ -110,8 +115,10 @@ function dashboard(){const s=monthStats();
  <input class="input" type="number" min="1" step="any" id="budgetAmt" placeholder="${t('বাজেটের পরিমাণ (৳)','Budget amount (৳)')}" style="flex:1 1 200px" required>
  <button class="btn-pill btn-primary">${t('বাজেট সেট করুন','Set budget')}</button></form></div>
  <div class="glass card" style="margin-top:16px"><h3>${t('সাম্প্রতিক লেনদেন','Recent transactions')}</h3>${txTable(myTxs().slice(0,5),false)}</div>`;}
-window.setBudget=e=>{e.preventDefault();const u=me();db.budgets[u.id]=db.budgets[u.id]||{};
- db.budgets[u.id][monthKey()]=+$('#budgetAmt').value;save();flash=t('বাজেট সেট হয়েছে।','Budget set.');render();robotBudget();return false;};
+window.setBudget=async e=>{e.preventDefault();
+ try{await apiPost('/api/data',{action:'setBudget',month:monthKey(),amount:+$('#budgetAmt').value});
+  flash=t('বাজেট সেট হয়েছে।','Budget set.');await refresh();robotBudget();}
+ catch(err){alert(t('বাজেট সেট করা যায়নি।','Could not set budget.'));}return false;};
 function txTable(txs,actions=true){if(!txs.length)return `<p style="color:var(--muted)">${t('কোনো এন্ট্রি নেই।','No entries yet.')}</p>`;
  return `<div class="table-wrap"><table class="tbl"><thead><tr><th>${t('তারিখ','Date')}</th><th>${t('বিবরণ ও ক্যাটাগরি','Note & category')}</th><th>${t('মাধ্যম','Method')}</th><th>${t('পরিমাণ','Amount')}</th>${actions?'<th></th>':''}</tr></thead><tbody>
  ${txs.map(x=>`<tr><td class="num">${esc(x.date)}</td><td><strong>${esc(x.note||catName(cat(x.catId)))}</strong><br><span class="chip"><span class="dot" style="background:${cat(x.catId).color}"></span>${esc(catName(cat(x.catId)))}</span></td>
@@ -134,8 +141,9 @@ window.renderList=()=>{const el=$('#txList');if(!el)return;let txs=myTxs();
  if(fType!=='all')txs=txs.filter(x=>x.type===fType);
  if(fQ)txs=txs.filter(x=>(x.note+' '+catName(cat(x.catId))).toLowerCase().includes(fQ.toLowerCase()));
  el.innerHTML=txTable(txs);};
-window.delTx=id=>{if(!confirm(t('এই এন্ট্রি মুছবেন?','Delete this entry?')))return;
- db.txs=db.txs.filter(x=>x.id!==id);save();flash=t('এন্ট্রি মোছা হয়েছে।','Entry deleted.');render();};
+window.delTx=async id=>{if(!confirm(t('এই এন্ট্রি মুছবেন?','Delete this entry?')))return;
+ try{await apiPost('/api/data',{action:'deleteTx',id});flash=t('এন্ট্রি মোছা হয়েছে।','Entry deleted.');await refresh();}
+ catch(err){alert(t('মোছা যায়নি।','Delete failed.'));}};
 window.exportCSV=()=>{const rows=[['Date','Type','Category','Method','Amount','Note'],
  ...myTxs().map(x=>[x.date,x.type,cat(x.catId).en,x.pay,x.amount,x.note||''])];
  const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
@@ -160,22 +168,22 @@ function drawCharts(){const mk=monthKey(),txs=myTxs().filter(x=>x.date.startsWit
    c.moveTo(W/2,H/2);c.arc(W/2,H/2,Math.min(W,H)/2.3,a,a+sw);c.closePath();c.fillStyle=cat(id).color;c.fill();a+=sw;});
   c.globalCompositeOperation='destination-out';c.beginPath();c.arc(W/2,H/2,Math.min(W,H)/4.2,0,7);c.fill();
   c.globalCompositeOperation='source-over';c.fillStyle=theme==='light'?'#0b1530':'#f8fafc';
-  c.font='700 44px "Lipi Mollika",sans-serif';c.textAlign='center';c.fillText(money(total===1?0:total),W/2,H/2+14);}
+  c.font='400 44px "Lipi Mollika",sans-serif';c.textAlign='center';c.fillText(money(total===1?0:total),W/2,H/2+14);}
  const b=$('#bars');if(b){const days=new Date(+mk.slice(0,4),+mk.slice(5),0).getDate();
   const per=Array(days).fill(0);txs.forEach(x=>per[+x.date.slice(8)-1]+= +x.amount);
   const c=b.getContext('2d'),W=b.width=b.offsetWidth*2,H=b.height=b.offsetHeight*2,max=Math.max(...per,1);
   per.forEach((v,i)=>{const bw=W/days;c.fillStyle='#06b6d4';
    c.fillRect(i*bw+3,H-(v/max)*(H-40),bw-6,(v/max)*(H-40));});}}
 function admin(){if(!isAdmin())return `<div class="alert alert-danger">${t('অনুমতি নেই।','Not allowed.')}</div>`;
- const users=db.users;
+ const users=adminData?adminData.users:[];
  return `<div class="grid grid-3" style="margin-bottom:16px">
  <div class="glass card"><h3>${t('মোট ব্যবহারকারী','Total users')}</h3><div class="big-num">${users.length}</div></div>
- <div class="glass card"><h3>${t('মোট লেনদেন','Total transactions')}</h3><div class="big-num">${db.txs.length}</div></div>
+ <div class="glass card"><h3>${t('মোট লেনদেন','Total transactions')}</h3><div class="big-num">${adminData?adminData.totalTxs:0}</div></div>
  <div class="glass card"><h3>${t('ক্যাটাগরি','Categories')}</h3><div class="big-num">${db.cats.length}</div></div></div>
  <div class="glass card" style="margin-bottom:16px"><h3>${t('ব্যবহারকারীগণ','Users')}</h3>
  <div class="table-wrap"><table class="tbl"><thead><tr><th>${t('নাম','Name')}</th><th>${t('ইমেইল','Email')}</th><th>${t('ভূমিকা','Role')}</th><th>${t('লেনদেন','Entries')}</th><th></th></tr></thead><tbody>
  ${users.map(u=>`<tr><td><strong>${esc(u.name)}</strong></td><td>${esc(u.email)}</td><td><span class="chip">${u.role}</span></td>
- <td class="num">${db.txs.filter(x=>x.userId===u.id).length}</td>
+ <td class="num">${u.entries||0}</td>
  <td>${u.role!=='admin'?`<button class="btn-pill btn-sm btn-danger" onclick="delUser(${u.id})">🗑️</button>`:''}</td></tr>`).join('')}
  </tbody></table></div></div>
  <div class="glass card"><h3>${t('ক্যাটাগরি ব্যবস্থাপনা','Manage categories')}</h3>
@@ -187,13 +195,13 @@ function admin(){if(!isAdmin())return `<div class="alert alert-danger">${t('অ�
  <select class="input" id="ncType" style="width:auto"><option value="expense">${t('ব্যয়','Expense')}</option><option value="income">${t('আয়','Income')}</option></select>
  <input type="color" id="ncColor" value="#06b6d4" style="width:52px;height:48px;border:none;background:none">
  <button class="btn-pill btn-primary">＋ ${t('যোগ করুন','Add')}</button></form></div>`;}
-window.delUser=id=>{if(!confirm(t('ব্যবহারকারী ও তার সব ডেটা মুছবেন?','Delete user and all their data?')))return;
- db.users=db.users.filter(u=>u.id!==id);db.txs=db.txs.filter(x=>x.userId!==id);save();render();};
-window.delCat=id=>{if(db.txs.some(x=>x.catId===id)){alert(t('এই ক্যাটাগরিতে এন্ট্রি আছে, মোছা যাবে না।','Category in use.'));return;}
- db.cats=db.cats.filter(c=>c.id!==id);save();render();};
-window.addCat=e=>{e.preventDefault();db.cats.push({id:Math.max(0,...db.cats.map(c=>c.id))+1,
- bn:$('#ncBn').value.trim(),en:$('#ncEn').value.trim(),type:$('#ncType').value,color:$('#ncColor').value});
- save();render();return false;};
+window.delUser=async id=>{if(!confirm(t('ব্যবহারকারী ও তার সব ডেটা মুছবেন?','Delete user and all their data?')))return;
+ try{await apiPost('/api/admin',{action:'deleteUser',id});await refresh();}catch(err){alert(t('মোছা যায়নি।','Delete failed.'));}};
+window.delCat=async id=>{try{await apiPost('/api/admin',{action:'deleteCat',id});await refresh();}
+ catch(err){alert(t('এই ক্যাটাগরিতে এন্ট্রি আছে, মোছা যাবে না।','Category in use.'));}};
+window.addCat=async e=>{e.preventDefault();
+ try{await apiPost('/api/admin',{action:'addCat',bn:$('#ncBn').value.trim(),en:$('#ncEn').value.trim(),type:$('#ncType').value,color:$('#ncColor').value});
+  await refresh();}catch(err){alert(t('যোগ করা যায়নি।','Could not add.'));}return false;};
 function settings(){const u=me();return `<div class="grid grid-2">
  <div class="glass card"><h3>${t('প্রোফাইল','Profile')}</h3>
  <form onsubmit="return saveProfile(event)"><label class="lbl">${t('নাম','Name')}</label>
@@ -206,11 +214,14 @@ function settings(){const u=me();return `<div class="grid grid-2">
  <button class="btn-pill btn-primary" style="margin-top:16px">${t('পরিবর্তন করুন','Change')}</button></form>
  <h3 style="margin-top:24px">${t('ভাষা ও থিম','Language & theme')}</h3>
  <div style="display:flex;gap:10px">${topToggles()}</div></div></div>`;}
-window.saveProfile=e=>{e.preventDefault();me().name=$('#sName').value.trim();save();
- flash=t('সংরক্ষিত হয়েছে।','Saved.');render();return false;};
-window.changePass=async e=>{e.preventDefault();const u=me();
- if(u.pass!==await sha($('#oldPass').value)){alert(t('বর্তমান পাসওয়ার্ড ভুল।','Current password wrong.'));return false;}
- u.pass=await sha($('#newPass').value);save();flash=t('পাসওয়ার্ড পরিবর্তন হয়েছে।','Password changed.');render();return false;};
+window.saveProfile=async e=>{e.preventDefault();
+ try{const r=await apiPost('/api/auth',{action:'updateProfile',name:$('#sName').value.trim()});
+  currentUser=r.user;flash=t('সংরক্ষিত হয়েছে।','Saved.');render();}
+ catch(err){alert(t('সংরক্ষণ করা যায়নি।','Save failed.'));}return false;};
+window.changePass=async e=>{e.preventDefault();
+ try{await apiPost('/api/auth',{action:'changePassword',oldPassword:$('#oldPass').value,newPassword:$('#newPass').value});
+  flash=t('পাসওয়ার্ড পরিবর্তন হয়েছে।','Password changed.');render();}
+ catch(err){alert(err.status===401?t('বর্তমান পাসওয়ার্ড ভুল।','Current password wrong.'):t('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন।','New password min 6 chars.'));}return false;};
 /* entry modal */
 window.openTx=id=>{const x=id?db.txs.find(a=>a.id===id):null;
  const type=x?x.type:'expense';
@@ -238,16 +249,17 @@ window.setTxType=type=>{$('#txType').value=type;
  $('#segExp').classList.toggle('on',type==='expense');$('#segInc').classList.toggle('on',type==='income');fillCats(null);};
 window.closeModal=()=>$('#modalBg').classList.remove('show');
 $('#modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
-window.saveTx=(e,id)=>{e.preventDefault();
- const data={type:$('#txType').value,amount:+$('#txAmt').value,catId:+$('#txCat').value,
+window.saveTx=async(e,id)=>{e.preventDefault();
+ const data={id:id||undefined,type:$('#txType').value,amount:+$('#txAmt').value,catId:+$('#txCat').value,
   date:$('#txDate').value,pay:$('#txPay').value,note:$('#txNote').value.trim()};
  if(!(data.amount>0)||!data.date){alert(t('সঠিক পরিমাণ ও তারিখ দিন।','Enter valid amount and date.'));return false;}
- if(id){Object.assign(db.txs.find(x=>x.id===id),data);}
- else db.txs.push({id:db.nextId++,userId:me().id,...data});
- save();closeModal();flash=t('এন্ট্রি সংরক্ষিত হয়েছে।','Entry saved.');render();robotBudget();return false;};
+ try{await apiPost('/api/data',{action:'saveTx',tx:data});closeModal();
+  flash=t('এন্ট্রি সংরক্ষিত হয়েছে।','Entry saved.');await refresh();robotBudget();}
+ catch(err){alert(t('সংরক্ষণ করা যায়নি।','Save failed.'));}return false;};
 function render(){applyTheme();const u=me();
  $('#app').innerHTML=!u?authView():shell(
   page==='transactions'?transactions():page==='reports'?reports():
   page==='admin'?admin():page==='settings'?settings():dashboard());
  flash='';if(u&&page==='reports')requestAnimationFrame(drawCharts);}
-ensureAdmin().then(render);
+(async()=>{try{const r=await api('/api/auth');if(r.user){currentUser=r.user;await loadData();
+ page=currentUser.role==='admin'?'admin':'dashboard';}}catch(e){}render();})();
