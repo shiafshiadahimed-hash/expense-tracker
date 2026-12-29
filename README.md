@@ -1,11 +1,17 @@
-# Expense Tracker — এক্সপেন্স ট্র্যাকার (Static / Vercel সংস্করণ)
+# Expense Tracker — এক্সপেন্স ট্র্যাকার (Vercel + অনলাইন ডাটাবেজ সংস্করণ)
 
 ব্যক্তিগত আয়-ব্যয় ব্যবস্থাপনার ওয়েব অ্যাপ্লিকেশন — **Team Omega**-এর সেমিস্টার প্রজেক্টের
 স্ট্যাটিক সংস্করণ, GitHub রিপোজিটরিতে আপলোড করে Vercel (বা Netlify) দিয়ে লাইভ করার জন্য।
 
-> ⚠️ **গুরুত্বপূর্ণ:** এই স্ট্যাটিক সংস্করণে ডেটা ব্রাউজারের **localStorage**-এ থাকে
-> (প্রতিটি ব্রাউজার/ডিভাইসে আলাদা)। মূল সেমিস্টার ডেলিভারেবল হলো **PHP + MySQL**
-> সংস্করণ (`expense tracker` ফোল্ডার, XAMPP-এ চলে) — সেটাই জমা দেওয়ার আসল প্রজেক্ট।
+> ✅ **অনলাইন ডাটাবেজ:** এই সংস্করণে সব ব্যবহারকারীর ডেটা কেন্দ্রীয়
+> **Neon Postgres** ডাটাবেজে থাকে (Vercel serverless API দিয়ে) — অ্যাডমিন প্যানেল থেকে
+> সব ব্যবহারকারী দেখা যায়। মূল সেমিস্টার ডেলিভারেবল **PHP + MySQL** সংস্করণও আছে।
+>
+> **প্রয়োজনীয় Environment Variable (Vercel-এ সেট করতে হবে):**
+> - `DATABASE_URL` — Neon Postgres connection string (বাধ্যতামূলক)
+> - `SESSION_SECRET` — লম্বা র‍্যান্ডম স্ট্রিং (ঐচ্ছিক; না দিলে DATABASE_URL ব্যবহার হয়)
+>
+> টেবিল ও ২০টি ক্যাটাগরি + অ্যাডমিন অ্যাকাউন্ট প্রথম রিকোয়েস্টেই নিজে নিজে তৈরি হয়।
 
 ## ফিচার
 
@@ -57,7 +63,9 @@ python3 -m http.server 8000
 expense-tracker-vercel/
 ├── index.html      ← মূল পেজ
 ├── css/            ← glass.css (ডিজাইন), style.css (লেআউট)
-├── js/app.js       ← সব লজিক (localStorage)
+├── js/app.js       ← ফ্রন্টএন্ড লজিক (API কল করে)
+├── api/            ← serverless API (auth.js, data.js, admin.js, _lib.js)
+├── package.json    ← @neondatabase/serverless
 ├── fonts/          ← লিপি মল্লিকা ফন্ট + লাইসেন্স
 ├── vercel.json     ← Vercel কনফিগ
 └── README.md
